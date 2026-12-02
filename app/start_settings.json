@@ -1,0 +1,7 @@
+{
+ "branches": {
+  "A": {"interpolate": {}, "snr": {}, "cv": {}, "cardiac": {}, "sci": {}, "psp": {}, "tddr": {},
+        "filter conc": {}, "scr": {}, "glm": {}}
+ },
+ "selected": "A"
+}

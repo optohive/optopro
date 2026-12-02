@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "optopro"
+version = "0.2.0"
+description = "fNIRS and EEG analysis for OptoHive recordings: responses, statistics and brain maps."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "BSD-3-Clause AND MIT"   # MIT: the parts of cedalion in optopro/_cedalion and the code adapted from it
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "OptoHive" }]
+keywords = ["fNIRS", "EEG", "neuroimaging", "haemodynamic response", "OptoHive", "cedalion", "MNE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = [
+    # Only lowest versions, so that installing into an environment that already has these
+    # packages leaves them as they are. The lowest are the ones the tests ran on. cedalion
+    # itself is not listed: it pins some 35 packages to exact versions, which pip would
+    # enforce by downgrading them, so the parts used are in optopro/_cedalion.
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "xarray>=2024.7",
+    "matplotlib>=3.9",
+    "h5py>=3.11",
+    "mne>=1.8",
+    "antio",               # MNE's reader for ANT Neuro's .cnt files (read_eeg)
+    "scikit-learn>=1.5",   # MNE's bad-channel detection (local outlier factor)
+    "statsmodels>=0.14.2", # the GLM's robust fit, the FDR correction
+    "joblib",              # the GLM fit, per channel in parallel
+    "threadpoolctl",
+    "tqdm",
+    "pooch",               # downloads the standard head for the brain maps
+    "snirf>=0.8",          # reading SNIRF files
+    "pint",
+    "pint-xarray>=0.4,<0.5",   # from 0.5 it stores the time axis's units differently
+    "pywavelets>=1.6",     # the motion correction
+    "scikit-image>=0.24",  # the head model's voxels
+    "networkx",            # the optode registration
+    "nibabel>=5.2",        # the head model's files
+    "strenum",
+    "pyvista>=0.44",       # the brain maps
+    "trimesh>=4.4",
+    "rtree",               # trimesh's spatial lookup, for the brain maps
+    "nest_asyncio",        # PyVista's scene export
+    "pmcxcl>=0.3.1",       # the Monte Carlo simulation of the light, on the GPU
+    "ipykernel",           # to run the tutorials in VS Code / Jupyter
+    "pytest",              # the tests (tests/), as CI runs them
+    "nbformat",            # ... and the tutorials among them
+    "nbclient",
+]
+
+[project.urls]
+Repository = "https://github.com/optohive/optopro"
+Documentation = "https://github.com/optohive/optopro#readme"
+Issues = "https://github.com/optohive/optopro/issues"
+Changelog = "https://github.com/optohive/optopro/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["optopro*"]   # the package and its subpackages (fnirs, eeg, plots)
+
+[tool.setuptools.package-data]
+"optopro._cedalion.data" = ["*.tsv", "*.npy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: runs a whole tutorial (minutes); skip with -m 'not slow'"]
+
+[tool.ruff]
+line-length = 100
+# cedalion's modules stay as they came (see AGENTS.md); the tutorials and the examples in
+# the documentation keep their layout, with the comments in a column
+extend-exclude = ["optopro/_cedalion", "*.ipynb", "*.md"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]   # what is wrong, not what is a matter of taste
+ignore = ["E702", "E731", "E741"]    # a; b on a line, named lambdas, the name l
+
+[tool.ruff.lint.per-file-ignores]
+"app/app.py" = ["E402"]   # its page style is sent before optopro is imported, which takes seconds

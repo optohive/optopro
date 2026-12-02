@@ -1,0 +1,9 @@
+# only what pip install -e . needs; the rest of the repository is mounted at run time (compose.yaml)
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!optopro
+!app/optohive.png
+**/__pycache__

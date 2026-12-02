@@ -1,0 +1,12 @@
+# Run: docker compose up, then open http://127.0.0.1:8501
+services:
+  app:
+    build: .
+    image: optopro
+    ports:
+      - "127.0.0.1:8501:8501"  # only reachable from this computer
+    volumes:
+      - ./:/work  # the repository: the library (installed editable), app/, data, app_data/
+      - cache:/root/.cache  # the standard head, downloaded once (15 MB), then offline
+volumes:
+  cache:

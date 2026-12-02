@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use optopro in your research, please cite it as below."
+title: "optopro: fNIRS and EEG analysis for OptoHive recordings"
+type: software
+authors:
+  - name: OptoHive
+version: 0.2.0
+license: BSD-3-Clause
+repository-code: "https://github.com/optohive/optopro"
+url: "https://pypi.org/project/optopro/"
+keywords:
+  - fNIRS
+  - EEG
+  - neuroimaging
+references:
+  - type: software
+    title: cedalion
+    authors:
+      - name: The Cedalion Developers
+    url: "https://github.com/ibs-lab/cedalion"
+  - type: software
+    title: MNE-Python
+    authors:
+      - name: The MNE-Python Developers
+    url: "https://mne.tools"

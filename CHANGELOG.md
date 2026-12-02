@@ -1,0 +1,149 @@
+# Changelog
+
+What changed in each release of optopro. The newest first; versions as on PyPI
+(`pip install optopro==0.1.0`), each tagged in git (`v0.1.0`).
+
+## 0.2.0
+
+- `crop(start_s, end_s)`, a step on amp: keeps a stretch of the recording, its other
+  timeseries and aux alike, and the blocks wholly inside; the times stay as recorded.
+- `plot_compare`: a channel the step dropped is shown alone, with the windows it failed, no longer
+  beside a kept channel of similar intensity; its `kept=` argument is gone.
+- The GLM keeps its fit as plain arrays (`fit_arrays`: the weights, their covariance and each
+  fit's residual spectrum) instead of statsmodels' results, so a pipeline with a GLM can be saved
+  and loaded back with pickle, and is smaller. `glm_response` takes either.
+- `plots.brain.standard_surfaces()`: the standard head's surfaces and landmarks without its
+  tissue volumes. The brain maps and regions use it: placing the optodes on the head takes
+  0.5 s and 0.5 GB instead of about 7-30 s and 5 GB, with the same result. The light
+  simulation and DOT keep `standard_head()`.
+- `scr(sensitivity=)` places the optodes with `standard_surfaces()` too: it no longer loads the
+  head's tissue volumes, which made it run out of memory in a container.
+- A step carries the stage it changes (`fNIRSPro.snr.stage == "amp"`; for `filter`, a
+  function of its arguments) and the function doing its work, as `o.steps()` names it
+  (`fNIRSPro.sci.uses`). `plot_compare([...])` names the curve the pipelines started from
+  after that pipeline's `name`, if it has one ("before" otherwise).
+- Every figure takes `scheme="light"` (the default) or `"dark"`; the colours are in
+  `constants.SCHEMES`, by role (the old `*_COLOUR` constants are gone). Figures are saved at
+  200 dpi (`FIGURE_DPI`), the head and brain maps rendered at twice their pixels (`BRAIN_SCALE`;
+  the montage with the optodes' names at its window's own size, since VTK draws the names only
+  there).
+- `fNIRSPro.suggest_filter(tasks, glm=True)`: the band the block design allows, high-pass
+  min(0.01 Hz, 1/(2T)) rounded down; no low-pass before a GLM, 0.5 Hz for SCR alone.
+- `fNIRSPro.glm()` takes its settings as arguments: `shape` ("gaussian", "gamma",
+  "gamma+derivative"), `before_s`, `spacing_s`, `width_s`, `delay_s`, `drift_hz`, `ar_order`;
+  figures name a shape other than the default. `response_basis` builds the shape by name.
+- Code layout: the block average in `fnirs/block.py`, the GLM in `fnirs/glm.py`, `Params` and
+  `EEGParams` in `fnirs/params.py` and `eeg/params.py`, every constant in `constants.py`; one
+  `filter_name` for fNIRS and EEG in `base.py`.
+- Amp follows od: a step on od (e.g. `tddr()`) also gives amp, as `mean · e^(-od)` (exactly
+  `int2od` reversed), so a step on amp after it (a quality check after TDDR) works on the
+  corrected light and keeps the od step. Steps, `o.steps()` and `o.recipe` are in the order
+  applied; conc's steps still come last (a step on amp or od drops them).
+- `read_snirf` names each aux signal's columns after the optode it sits on, where the file says
+  (`positionLabels`: OptoHive's IMUs, e.g. "L12"). `imu_motion(rec, like)`: how much each IMU
+  moved, a robust z-score of the gyroscope's speed and the accelerometer's jerk.
+- `cardiac_power(window_length=)`: the heartbeat's share per window (the step still judges the
+  whole recording).
+- App: amp shows the chosen channel at one wavelength (a switch), as measured and in every branch
+  compared, with every quality check's failing windows of the branch edited (and where it drops
+  the channel) and its optodes' IMU motion; a branch that stops says why and what to do, once in
+  a dialog; under od, TDDR
+  off, whole or local with the motion windows and the IMU; the sidebar's steps are dropdowns in
+  their order, a step on amp or od dragged by its header to move it among those (conc's steps
+  stay last), its settings inside (thresholds and
+  max_fraction as sliders), "Take out" and "Add a step".
+  The measurements are a list in the sidebar: click one to show it, delete one you added. The app
+  opens on finger_tapping_1, on Tap right and SL16DL12, free to change.
+  Branch A starts as the steps of the tests' known results; a new upload opens on a branch with
+  them. A group (sidebar, Groups; none at first): each one's block average and their mean at a
+  channel, and GroupPro's test of every channel. New groups are made in the sidebar (a name, two
+  measurements at least) with their own steps, a branch's copied, applied alike to their
+  measurements and apart from the measurements' branches (*Group settings* shows them); other groups are compared with
+  one as branches are (a mean curve each, Welch's t-test against it). crop is a step at amp,
+  added first, what it leaves out shaded. Results are kept per measurement: each branch and
+  group keeps what it uses now (slow steps only: GLM, SCR), replaced when it is computed anew and
+  deleted with it, so a GLM is no longer pushed out by other results. A switch at the sidebar's
+  top shows the measurements or the groups; the name shown stands above the stage. Test tables
+  set t in bold only where q < 0.05 (the chosen row: light green).
+  The app computes the example as it starts (`app/serve.py`, `app/preload.py`), so it opens
+  and switches between its views at once; a block average is cached without its
+  pipeline (some 100 MB copied per view before); a slow step deleted from disk while still in
+  memory is written back.
+  Changes of view are clean: every view, the bottom panel and the sidebar's parts keep a place of
+  their own on the page, so nothing old shows in another's place while the page reruns; a stage,
+  or the measurements or groups, hides the other at once and fades the new one in; the bottom
+  panel stays at the window's bottom; a chart updated stays shown; the heads are drawn again
+  hidden and swapped in when ready.
+  The statistics of tutorial_Statistics in the app: the blocks view
+  lists every channel's (or region's) test per branch, sorted by p.
+  The channel-or-region picker marks the channels and regions that respond (q < 0.05, the branch
+  edited, the task and chromophore chosen) magenta;
+  each branch's channels at the stage shown: short, long, and others outside both bands.
+  The status line counts a computation's seconds from its start, also across a rerun (a click
+  while it computes waits for the same computation, it does not start over).
+  With no settings saved, the app starts on `app/start_settings.json`: one branch, A, the
+  processing of tutorial_fNIRSPro with TDDR after the quality checks, its GLM computed as the app
+  starts.
+- `tddr(local=True)`, experimental: TDDR's changes only inside the motion windows cedalion's
+  `id_motion` finds (settings in `constants.MOTION_WINDOWS`), the measured ones elsewhere, so a
+  slow response outside them keeps its size; where a window ends before a spike is back, a level
+  shift stays, and they add up over a recording. `motion_windows(od)` gives the windows. tutorial_fNIRSPro shows
+  it beside whole-channel TDDR and the signal before; `plot_compare([...])` names a pipeline at
+  amp or od by its name (its scalp correction says nothing there).
+- The quality checks' rules as functions: `windowed` (a check's measure), `failing` (where it
+  fails), `judged` (per channel: failing windows, whether and when the share passes
+  `max_fraction`), `flat_channels` (cv's flat rule). `plot_compare` counts with `judged`.
+
+## 0.1.0 — first release
+
+- **fNIRS (`fNIRSPro`):** a SNIRF recording from light intensity to HbO / HbR. Every step is
+  the user's call and is recorded (`steps()`, `recipe`, `run()`).
+  - Quality checks as agreed for OptoHive's code bases (`common-pipeline-decisions.md`):
+    `interpolate()` (gaps of at most 1 s, at most 5% of a channel), `snr()` (per 10 s window,
+    above 20 in 70% of them), `cv()` (a steady baseline per 30 s window, and not flat),
+    `cardiac()` (at least 10% of the power in 0.5-2.5 Hz), `sci()` and `psp()` (in 70% of
+    5 s windows, the mean over all wavelength pairs). Each judges every wavelength. The
+    standard chain: `o.interpolate().snr().cv().cardiac().sci().psp()`.
+  - Optional, and so not in the examples: `backlight_correction()`, since the device's
+    reference reads negative on many channels, and `tddr()`, which repairs abrupt motion but
+    also shrinks every slow response.
+  - Filters; short-channel regression (SCR); a GLM (AR-IRLS, the response shape learnt from
+    the data to 12 s after each block, the drift up to half the design's high-pass
+    min(0.01 Hz, 1/(2T)), `design_timing`, `design_highpass`); or SCR then the GLM
+    (`o.scr().glm()`, the default).
+- **Statistics:** one block value throughout, from 3 s after the onset to 3 s after the
+  block, minus up to 5 s before (`statistics()`, `activation()`, the maps, groups). After a
+  block-design GLM, `statistics()` tests the GLM's contrast, with a standard error from the
+  spectrum of the fit's residuals (`beta=False`: across the blocks), and `GroupPro` takes each
+  subject's contrast likewise; see STATISTICS.md.
+- **EEG (`EEGPro`):** any format MNE reads and ANT Neuro's `.cnt` (`read_eeg`); filter,
+  bad channels, notch, reference, ICA, CSD, rejection; block design (band power) and
+  event-related (ERP). `inspect_eeg`, `eeg_triggers` and `split_tasks` for sessions with
+  several tasks.
+- **Groups (`GroupPro`), fNIRS with EEG (`Multimodal`), regions (`REGIONS`):** statistics
+  per channel or region with FDR correction, correlation between the modalities, several
+  cap sizes.
+- **Figures:** responses beside brain maps on the ICBM152 head, montages with regions. Their
+  grey lines say how the scalp signal was removed: by SCR, by the GLM's own short-channel
+  regressor, or by SCR with a GLM after it that has none of its own.
+- **Optional:** BLISSARD and tCCA, ports of the MATLAB originals (`optopro.extras`).
+  Experimental: a Monte Carlo simulation of the light in the head
+  (`optopro.extras.sensitivity`), each wavelength with its own tissue properties
+  (cedalion uses the 830 nm ones for all), refractive index 1.37, for scalp regression
+  weighted by it (`o.scr(sensitivity=...)`) and for ground truth
+  (`optopro.extras.ground_truth`): a known activation carried to the channels, as a flat
+  patch or cedalion's Gaussian blob (`inject_activation`), added to a real recording and
+  scored (`recovery`, `benchmark`); known spikes and steps against which a motion correction
+  is scored (`add_motion_artifacts`, `artifact_removal`, cedalion's `sim.synthetic_artifact`).
+  `o.dot()` and `o.plot_dot()`: an image of where on the brain a response lies (diffuse
+  optical tomography, `optopro.extras.dot`), for the place, not for amounts. Layout design
+  (`optopro.extras.layout`): where to put the optodes for a region. See EXTRAS.md.
+- **Tutorials:** `tutorial_fNIRSPro`, `tutorial_EEGPro` and `tutorial_Statistics`; in
+  `tutorial/experimental/`, `tutorial_GroundTruth` (how the test against known responses
+  works, then 20 injections), `tutorial_DOT` and `tutorial_LayoutDesign` (one region). They
+  run on the public test
+  data in `data/` (`fnirs`, `eeg`, `mc`).
+- **Installing:** everything comes with `pip install optopro`, the tests' tools (pytest,
+  nbformat, nbclient) included; there are no extras to name. Built on cedalion 25.1 (the parts
+  used are included) and MNE; Python 3.11 or newer. It leaves packages already in the
+  environment as they are, if they are recent enough.

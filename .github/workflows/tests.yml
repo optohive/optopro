@@ -1,0 +1,90 @@
+# On every push: the lint and format checks, and the fast tests on Linux with the lowest
+# Python supported, on the built wheel as `pip install optopro` would install it.
+# With `full` (publish.yml before every upload, or by hand under Actions -> tests -> Run
+# workflow): Windows, macOS and Linux, each with the lowest Python supported, and the
+# tutorials start to finish.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+    inputs:
+      full:
+        description: every system, and the tutorials
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      full:
+        description: every system, and the tutorials
+        type: boolean
+        default: false
+
+jobs:
+  lint:
+    name: lint and format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # an exact version: a newer ruff may format differently. To raise it, change it here
+      # and in AGENTS.md, run `ruff format .` and commit the result
+      - run: pipx install ruff==0.17.6
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.full && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        python: ["3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # VTK draws the brain maps through OpenGL; Linux runners have no screen. There Xvfb
+      # and Mesa are preinstalled, so start it directly: the action's apt-get download of
+      # x11-xserver-utils failed whenever the runner could not reach Ubuntu's mirrors
+      - name: Virtual screen (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      - uses: pyvista/setup-headless-display-action@v3
+        if: runner.os != 'Linux'
+
+      # the ICBM152 head (~150 MB), downloaded on first use
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/cedalion
+            ~/Library/Caches/cedalion
+            ~/AppData/Local/cedalion
+          key: head-model-icbm152
+
+      - name: Build and install the wheel
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist .
+          python -m pip install "$(ls dist/*.whl)"
+          python -m pip check
+
+      # plain `pytest`, not `python -m pytest`, which would put the repository first on
+      # the path and import its optopro/ instead of the installed wheel
+      - name: Fast tests
+        run: |
+          python -c "import optopro; print('testing', optopro.__file__)"
+          pytest -m "not slow" -v
+        working-directory: tests
+
+      - name: Tutorials
+        if: inputs.full
+        run: pytest -m slow -v
+        working-directory: tests
